@@ -1,0 +1,49 @@
+
+name: Teste de acesso CETAP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Consultar página da CETAP
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          import urllib.error
+          import re
+
+          url = "https://fundacaocetap.selecao.net.br/informacoes/156/"
+
+          try:
+              response = urllib.request.urlopen(url, timeout=30)
+          except urllib.error.HTTPError as e:
+              response = e
+
+          html = response.read().decode("utf-8", errors="replace")
+
+          print("HTTP:", response.code)
+          print("Servidor:", response.headers.get("Server"))
+          print("Cloudflare:", response.headers.get("cf-mitigated"))
+          print("Tamanho:", len(html))
+
+          title = re.search(r"<title>(.*?)</title>", html, re.I | re.S)
+          print("Título:", title.group(1) if title else "Não encontrado")
+
+          challenge = (
+              response.headers.get("cf-mitigated") == "challenge"
+              or "Just a moment" in html
+          )
+
+          if challenge:
+              print("RESULTADO: Desafio Cloudflare")
+          elif response.code == 200:
+              print("RESULTADO: HTTP 200 - verificar conteúdo")
+              print(html[:1000])
+          else:
+              print("RESULTADO: Acesso indisponível")
+          PY
